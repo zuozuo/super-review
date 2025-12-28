@@ -1,5 +1,9 @@
-# Super Review 配置文件示例
+# Super Review V2 配置文件示例
 # 复制此文件到 .reviews/config.yaml 并根据需要修改
+
+# =============================================================================
+# 基础配置
+# =============================================================================
 
 # 输出目录（默认 .reviews）
 output_dir: .reviews
@@ -7,21 +11,56 @@ output_dir: .reviews
 # 默认超时时间（秒）
 default_timeout: 180
 
+# =============================================================================
+# V2 新增配置
+# =============================================================================
+
+# 默认执行模式
+# - confirm: 展示审查范围后等待用户确认（默认）
+# - skip-confirm: 跳过确认直接执行
+default_mode: confirm
+
+# 默认模板
+# V2 统一使用 unified-review 模板支持三阶段审查
+default_template: unified-review
+
+# 固定文档路径（项目规范）
+# 这些路径会自动注入到审查 prompt 中，供 reviewer 参考
+fixed_paths:
+  ui_spec: docs/design/ui-spec.md          # UI 设计规范
+  design_dir: docs/design/                  # 设计文档目录
+  plans_dir: docs/plans/                    # 开发计划目录
+
+# 范围推断配置
+scope_inference:
+  # 推断优先级：plan > context > recent_commits > all_changes
+  priority:
+    - plan           # 从实现计划推断
+    - context        # 从 --context 参数推断
+    - recent_commits # 从最近 N 次提交推断
+    - all_changes    # 所有未提交更改
+
+  # recent_commits 的数量限制
+  recent_commits_limit: 5
+
+# =============================================================================
 # Reviewer 配置
+# =============================================================================
+
 reviewers:
-  # Claude Code Opus
+  # Claude Code Opus（推荐用于深度审查）
   claude-opus:
     enabled: true
     command: "claude --model opus --print '{{prompt}}' '{{content}}'"
     timeout: 300
 
-  # Claude Code Sonnet
+  # Claude Code Sonnet（平衡速度和质量）
   claude-sonnet:
     enabled: true
     command: "claude --model sonnet --print '{{prompt}}' '{{content}}'"
     timeout: 180
 
-  # Claude Code Haiku（默认禁用，速度快但深度一般）
+  # Claude Code Haiku（快速审查，默认禁用）
   claude-haiku:
     enabled: false
     command: "claude --model haiku --print '{{prompt}}' '{{content}}'"
@@ -39,7 +78,11 @@ reviewers:
     command: "gemini '{{prompt}}' '{{content}}'"
     timeout: 180
 
+# =============================================================================
 # 自定义 Prompt 模板（可选）
+# =============================================================================
+
 # prompts:
 #   my-custom:
 #     path: .reviews/prompts/my-custom.md
+#     description: "自定义审查模板"
