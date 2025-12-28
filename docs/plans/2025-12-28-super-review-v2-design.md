@@ -408,11 +408,46 @@ review_scope:
 
 ---
 
+## 模板策略
+
+### 统一审查模板（用于代码审查）
+
+V2 使用统一的 `unified-review.md` 模板进行代码审查，替代原有的多个开发相关模板。
+
+**已删除的开发相关模板：**
+- `backend-code.md` - 后端代码审查
+- `frontend-code.md` - 前端代码审查
+- `code-vs-design.md` - 代码 vs 设计文档对比
+- `code-vs-prd.md` - 代码 vs PRD 对比
+- `generic.md` - 通用代码审查
+
+### 保留的专用模板（用于非代码内容）
+
+以下模板保留，用于特定类型的非代码内容审查：
+
+| 模板 | 用途 |
+|------|------|
+| `prd.md` | PRD 产品需求文档审查 |
+| `beginner-tutorial.md` | 新手教程审查 |
+| `expert-tutorial-review.md` | 专家教程审查 |
+| `ui-compliance.md` | UI 一致性检查 |
+
+### 模板选择逻辑
+
+```
+审查内容类型判断：
+├── 代码/Commit → 使用 unified-review.md（两阶段审查）
+├── PRD 文档 → 使用 prd.md
+├── 教程文档 → 使用 beginner-tutorial.md 或 expert-tutorial-review.md
+└── UI 设计稿 → 使用 ui-compliance.md
+```
+
+---
+
 ## 待实现
 
-1. 更新 SKILL.md 执行流程
-2. 创建统一审查模板文件
+1. 创建统一审查模板文件 (`unified-review.md`)
+2. 更新 SKILL.md 执行流程和模板选择逻辑
 3. 更新 meta.json 结构
 4. 更新 summary.md 生成逻辑
 5. 添加 --skip-confirm 和 --context 参数支持
-6. 删除旧的专用模板文件（保留 generic.md 作为备份）

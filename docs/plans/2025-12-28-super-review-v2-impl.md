@@ -664,38 +664,72 @@ git commit -m "feat(super-review): update config example for v2"
 
 ---
 
-## Task 10: 清理旧模板（可选，标记为废弃）
+## Task 10: 验证模板清理结果
+
+**说明：** 开发相关模板已删除，本任务验证清理结果。
+
+**已删除的模板：**
+- `backend-code.md` - 后端代码审查
+- `frontend-code.md` - 前端代码审查
+- `code-vs-design.md` - 代码 vs 设计文档对比
+- `code-vs-prd.md` - 代码 vs PRD 对比
+- `generic.md` - 通用代码审查
+
+**保留的模板：**
+- `prd.md` - PRD 文档审查
+- `beginner-tutorial.md` - 新手教程审查
+- `expert-tutorial-review.md` - 专家教程审查
+- `ui-compliance.md` - UI 一致性检查
+
+**Step 1: 验证模板目录内容**
+
+Run: `ls ~/.claude/skills/super-review/prompts/`
+Expected: 只显示 4 个保留的模板 + unified-review.md（待创建）
+
+**Step 2: 无需 Commit**
+
+模板删除已在之前完成。
+
+---
+
+## Task 10.1: 创建模板说明文件（可选）
 
 **Files:**
-- Create: `~/.claude/skills/super-review/prompts/DEPRECATED.md`
+- Create: `~/.claude/skills/super-review/prompts/README.md`
 
-**Step 1: 创建废弃说明文件**
+**Step 1: 创建说明文件**
 
 ```markdown
-# 废弃模板说明
+# Super Review 模板目录
 
-以下模板在 Super Review V2 中已废弃，统一使用 `unified-review.md`：
+## 统一审查模板（V2）
 
-- backend-code.md
-- frontend-code.md
-- prd.md
-- beginner-tutorial.md
-- expert-tutorial-review.md
-- code-vs-prd.md
-- code-vs-design.md
-- ui-compliance.md
-- generic.md
+- `unified-review.md` - 用于代码/Commit 的两阶段审查（一致性 + 探索性）
 
-这些文件暂时保留，作为参考或在需要时 fallback 使用。
+## 专用模板（保留）
 
-如确认不再需要，可手动删除。
+以下模板用于特定类型的非代码内容审查：
+
+| 模板 | 用途 |
+|------|------|
+| `prd.md` | PRD 产品需求文档审查 |
+| `beginner-tutorial.md` | 新手教程审查 |
+| `expert-tutorial-review.md` | 专家教程审查 |
+| `ui-compliance.md` | UI 一致性检查 |
+
+## 模板选择逻辑
+
+- 代码/Commit → `unified-review.md`
+- PRD 文档 → `prd.md`
+- 教程文档 → `beginner-tutorial.md` 或 `expert-tutorial-review.md`
+- UI 设计稿 → `ui-compliance.md`
 ```
 
 **Step 2: Commit**
 
 ```bash
-git add ~/.claude/skills/super-review/prompts/DEPRECATED.md
-git commit -m "docs(super-review): mark old templates as deprecated"
+git add ~/.claude/skills/super-review/prompts/README.md
+git commit -m "docs(super-review): add prompts directory README"
 ```
 
 ---
