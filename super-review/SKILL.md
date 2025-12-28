@@ -230,6 +230,17 @@ reviewers:
     timeout: 180
     # command 可选，有默认值
 
+  # 外部 CLI（ccs + claude -p）：通过上下文切换使用其他 LLM
+  gemini-cc:
+    enabled: true
+    timeout: 300
+    # command: "$(ccs gemini) && claude -p --dangerously-skip-permissions '{{prompt}}'"
+
+  glm-cc:
+    enabled: true
+    timeout: 300
+    # command: "$(ccs glm) && claude -p --dangerously-skip-permissions '{{prompt}}'"
+
 prompts:
   my-custom:
     path: .reviews/prompts/my-custom.md
