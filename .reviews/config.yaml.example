@@ -1,0 +1,45 @@
+# Super Review 配置文件示例
+# 复制此文件到 .reviews/config.yaml 并根据需要修改
+
+# 输出目录（默认 .reviews）
+output_dir: .reviews
+
+# 默认超时时间（秒）
+default_timeout: 180
+
+# Reviewer 配置
+reviewers:
+  # Claude Code Opus
+  claude-opus:
+    enabled: true
+    command: "claude --model opus --print '{{prompt}}' '{{content}}'"
+    timeout: 300
+
+  # Claude Code Sonnet
+  claude-sonnet:
+    enabled: true
+    command: "claude --model sonnet --print '{{prompt}}' '{{content}}'"
+    timeout: 180
+
+  # Claude Code Haiku（默认禁用，速度快但深度一般）
+  claude-haiku:
+    enabled: false
+    command: "claude --model haiku --print '{{prompt}}' '{{content}}'"
+    timeout: 120
+
+  # OpenAI Codex
+  codex:
+    enabled: true
+    command: "codex --quiet '{{prompt}}' '{{content}}'"
+    timeout: 180
+
+  # Google Gemini CLI
+  gemini:
+    enabled: true
+    command: "gemini '{{prompt}}' '{{content}}'"
+    timeout: 180
+
+# 自定义 Prompt 模板（可选）
+# prompts:
+#   my-custom:
+#     path: .reviews/prompts/my-custom.md
