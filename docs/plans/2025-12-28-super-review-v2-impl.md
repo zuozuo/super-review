@@ -2,9 +2,9 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** 升级 super-review skill，实现统一审查模板、两阶段审查流程、智能范围推断、双评分体系。
+**Goal:** 升级 super-review skill，实现统一审查模板、三阶段审查流程、智能范围推断、三评分体系、固定文档路径规范。
 
-**Architecture:** 替换现有多模板策略为单一统一模板；主 Agent 负责范围推断和确认；每个 reviewer 执行两阶段审查（一致性 + 探索性）；输出双评分（compliance_score + quality_score）。
+**Architecture:** 替换现有多模板策略为单一统一模板；主 Agent 负责范围推断、固定路径检查和确认；每个 reviewer 自动执行三阶段审查（一致性 + UI 一致性 + 探索性）；输出三评分（compliance_score + ui_compliance_score + quality_score）。
 
 **Tech Stack:** Claude Code Skill (SKILL.md), Bash, YAML config
 
@@ -28,6 +28,7 @@
   - 包含: {{scope.includes}}
   - 不含: {{scope.excludes}}
 - **参照文档**: {{scope.reference_docs}} (如有)
+- **UI 规范**: docs/design/ui-spec.md (如有)
 
 ---
 
@@ -53,7 +54,36 @@
 
 ---
 
-## Phase 2: 探索性审查
+## Phase 2: UI 一致性审查
+
+> 如果无前端文件变更或无 ui-spec.md，跳过此阶段，ui_compliance_score 为 N/A
+
+### 触发条件
+
+变更涉及以下文件类型：
+- `.tsx`, `.jsx`, `.vue`
+- `.css`, `.scss`, `.less`
+- `.html` (带 UI 元素)
+
+### 步骤
+
+1. 读取 `docs/design/ui-spec.md`
+2. 严格核对前端代码是否符合规范：
+   - **色彩系统**: 是否使用规范定义的颜色变量
+   - **字体排版**: 字号、行高、字重是否符合规范
+   - **间距系统**: padding、margin 是否使用规范值
+   - **组件使用**: 是否使用规范定义的组件
+   - **图标与图片**: 是否符合规范的使用方式
+
+### 输出
+
+- UI 违规项清单
+- ui_compliance_score: X/10
+- 评分理由
+
+---
+
+## Phase 3: 探索性审查
 
 > 在审查范围内，自由发现问题
 
@@ -100,6 +130,7 @@
 ### 评分汇总
 
 - compliance_score: X/10 (或 N/A)
+- ui_compliance_score: X/10 (或 N/A)
 - quality_score: X/10
 
 ### 问题汇总
@@ -121,17 +152,70 @@ git commit -m "feat(super-review): add unified review template for v2"
 
 ---
 
-## Task 2: 更新 SKILL.md - 新增范围推断逻辑
+## Task 2: 更新 SKILL.md - 新增固定文档路径检查
 
 **Files:**
 - Modify: `~/.claude/skills/super-review/SKILL.md`
 
-**Step 1: 在 "2. 收集背景信息" 后添加新的 "2.5 确定审查范围" 章节**
-
-在 SKILL.md 中，在 "### 2. 收集背景信息" 后添加：
+**Step 1: 在 "2. 收集背景信息" 后添加 "2.5 检查固定文档路径" 章节**
 
 ```markdown
-### 2.5 确定审查范围
+### 2.5 检查固定文档路径
+
+**固定路径规范（项目纪律）：**
+
+| 文档类型 | 固定路径 | 说明 |
+|----------|----------|------|
+| UI 设计规范 | `docs/design/ui-spec.md` | 前端 UI 一致性审查的参照 |
+| 设计文档 | `docs/design/` | 架构设计、技术设计 |
+| 开发计划 | `docs/plans/` | 开发计划、实现方案 |
+
+**检查步骤：**
+
+1. 检查变更是否涉及前端文件（.tsx, .jsx, .vue, .css, .scss 等）
+2. 如果涉及前端，检查 `docs/design/ui-spec.md` 是否存在
+3. 检查 `docs/design/` 和 `docs/plans/` 目录是否存在设计文档
+4. 如果必要文档缺失，向用户确认是否继续
+
+**用户确认场景：**
+
+```
+┌────────────────────────────────────────┐
+│ ⚠️ 文档路径检查                         │
+├────────────────────────────────────────┤
+│ 发现前端文件变更，但缺少 UI 规范：       │
+│ - docs/design/ui-spec.md (不存在)       │
+│                                        │
+│ 将跳过 UI 一致性审查阶段。继续？         │
+├────────────────────────────────────────┤
+│ [继续] [取消]                           │
+└────────────────────────────────────────┘
+```
+```
+
+**Step 2: 验证修改**
+
+Run: `grep -A 5 "2.5 检查固定文档路径" ~/.claude/skills/super-review/SKILL.md`
+Expected: 显示新增章节标题和内容
+
+**Step 3: Commit**
+
+```bash
+git add ~/.claude/skills/super-review/SKILL.md
+git commit -m "feat(super-review): add fixed document path checking"
+```
+
+---
+
+## Task 3: 更新 SKILL.md - 新增范围推断逻辑
+
+**Files:**
+- Modify: `~/.claude/skills/super-review/SKILL.md`
+
+**Step 1: 在 "2.5 检查固定文档路径" 后添加 "2.6 确定审查范围" 章节**
+
+```markdown
+### 2.6 确定审查范围
 
 **范围来源优先级：**
 
@@ -146,7 +230,7 @@ git commit -m "feat(super-review): add unified review template for v2"
 |--------|------|-----------|
 | 1 | Commit message / PR description | 本次变更的目标 |
 | 2 | `docs/plans/` 开发计划文档 | 当前阶段、任务范围 |
-| 3 | `docs/` 设计文档 (PRD/架构) | 参照物，用于一致性审查 |
+| 3 | `docs/design/` 设计文档 (PRD/架构) | 参照物，用于一致性审查 |
 | 4 | 代码变更涉及的目录结构 | 推断影响的模块 |
 
 **推断步骤：**
@@ -165,7 +249,7 @@ git commit -m "feat(super-review): add unified review template for v2"
 3. **查找相关设计文档**：
    ```bash
    # 根据变更文件路径推断相关设计文档
-   # 例如：src/auth/ 变更 → 查找 docs/design/auth*.md 或 docs/prd/*auth*.md
+   # 例如：src/auth/ 变更 → 查找 docs/design/auth*.md
    ```
 
 4. **分析变更涉及的目录**：
@@ -185,13 +269,13 @@ review_scope:
     - "明确不在范围内的内容"
   reference_docs:
     - "docs/design/xxx.md"
-    - "docs/prd/xxx.md"
+    - "docs/plans/xxx.md"
 ```
 ```
 
 **Step 2: 验证修改**
 
-Run: `grep -A 5 "2.5 确定审查范围" ~/.claude/skills/super-review/SKILL.md`
+Run: `grep -A 5 "2.6 确定审查范围" ~/.claude/skills/super-review/SKILL.md`
 Expected: 显示新增章节标题和内容
 
 **Step 3: Commit**
@@ -203,17 +287,15 @@ git commit -m "feat(super-review): add review scope inference logic"
 
 ---
 
-## Task 3: 更新 SKILL.md - 添加确认机制
+## Task 4: 更新 SKILL.md - 添加确认机制
 
 **Files:**
 - Modify: `~/.claude/skills/super-review/SKILL.md`
 
-**Step 1: 添加 "2.6 确认审查范围" 章节**
-
-在 "### 2.5 确定审查范围" 后添加：
+**Step 1: 添加 "2.7 确认审查范围" 章节**
 
 ```markdown
-### 2.6 确认审查范围
+### 2.7 确认审查范围
 
 **执行模式：**
 
@@ -254,7 +336,7 @@ super-review HEAD --context:'{"objective":"实现登录API","includes":["登录�
 
 **Step 2: 验证修改**
 
-Run: `grep -A 3 "2.6 确认审查范围" ~/.claude/skills/super-review/SKILL.md`
+Run: `grep -A 3 "2.7 确认审查范围" ~/.claude/skills/super-review/SKILL.md`
 Expected: 显示新增章节标题
 
 **Step 3: Commit**
@@ -266,7 +348,7 @@ git commit -m "feat(super-review): add scope confirmation mechanism"
 
 ---
 
-## Task 4: 更新 SKILL.md - 修改审查流程为两阶段
+## Task 5: 更新 SKILL.md - 修改审查流程为三阶段
 
 **Files:**
 - Modify: `~/.claude/skills/super-review/SKILL.md`
@@ -285,11 +367,11 @@ git commit -m "feat(super-review): add scope confirmation mechanism"
 **模板位置：** `~/.claude/skills/super-review/prompts/unified-review.md`
 
 **模板特点：**
-- 两阶段审查：一致性审查 → 探索性审查
-- 双评分：compliance_score + quality_score
+- 三阶段审查：一致性审查 → UI 一致性审查 → 探索性审查
+- 三评分：compliance_score + ui_compliance_score + quality_score
 - 自适应：reviewer 根据内容类型自行判断适用的审查维度
 
-**旧模板保留：** `prompts/` 目录下的其他模板暂时保留，作为参考或 fallback。
+**旧模板保留：** `prompts/` 目录下的其他模板暂时保留，用于特定类型审查。
 ```
 
 **Step 2: 验证修改**
@@ -306,7 +388,7 @@ git commit -m "feat(super-review): switch to unified review template"
 
 ---
 
-## Task 5: 更新 SKILL.md - 修改 subagent prompt 模板
+## Task 6: 更新 SKILL.md - 修改 subagent prompt 模板
 
 **Files:**
 - Modify: `~/.claude/skills/super-review/SKILL.md`
@@ -319,33 +401,49 @@ git commit -m "feat(super-review): switch to unified review template"
 **传递给 subagent 的 prompt 模板：**
 
 ```
-你是一个代码审查专家，请对以下内容进行两阶段审查。
+你是一个代码审查专家，请对以下内容进行三阶段审查。
 
 ## 审查目标
 
-类型：{{review_target.type}}
-目标：{{review_target.value}}
+类型：{{review_target.type}}  # commits / files
+目标：{{review_target.value}}  # HEAD~1..HEAD / src/auth/login.py
 
 ## 审查范围
 
 目标：{{review_scope.objective}}
 包含：{{review_scope.includes}}
 不含：{{review_scope.excludes}}
-参照文档：{{review_scope.reference_docs}}
+
+## 项目文档路径（固定规范）
+
+- UI 设计规范: docs/design/ui-spec.md
+- 设计文档目录: docs/design/
+- 开发计划目录: docs/plans/
 
 ## 审查流程
 
 ### Phase 1: 一致性审查
-
-如果有参照文档，请：
-1. 读取参照文档，提取设计要点清单
+参照 docs/design/ 或 docs/plans/ 中的设计文档：
+1. 读取相关设计文档，提取设计要点清单
 2. 逐项核对实现情况（✅已实现 / ❌未实现 / ⏭️跳过 / ⚠️有偏差）
 3. 输出 compliance_score (0-10) 及理由
 
-如果没有参照文档，跳过此阶段，compliance_score 为 N/A。
+如果没有相关设计文档，跳过此阶段，compliance_score 为 N/A。
 
-### Phase 2: 探索性审查
+### Phase 2: UI 一致性审查
+如果变更涉及前端文件（.tsx, .jsx, .vue, .css, .scss 等），执行此阶段：
+1. 读取 docs/design/ui-spec.md
+2. 严格核对前端代码是否符合 UI 设计规范：
+   - 色彩系统
+   - 字体排版
+   - 间距系统
+   - 组件使用
+   - 图标与图片
+3. 输出 ui_compliance_score (0-10) 及理由
 
+如果无前端文件变更或 ui-spec.md 不存在，跳过此阶段，ui_compliance_score 为 N/A。
+
+### Phase 3: 探索性审查
 在审查范围内自由发现问题：
 - **必查**：正确性、安全性
 - **可选**：性能、可维护性、边界情况、一致性（根据内容类型判断）
@@ -353,13 +451,12 @@ git commit -m "feat(super-review): switch to unified review template"
 输出 quality_score (0-10) 及理由。
 
 ## 输出格式
-
 1. Phase 1 结果（一致性核对表 + compliance_score）
-2. Phase 2 结果（问题列表按 P0/P1/P2 分级 + quality_score）
-3. 将完整结果写入：{{output_file}}
+2. Phase 2 结果（UI 违规项清单 + ui_compliance_score）
+3. Phase 3 结果（问题列表按 P0/P1/P2 分级 + quality_score）
+4. 将完整结果写入：{{output_file}}
 
 ## 开始审查
-
 请先获取审查目标的具体内容，然后按上述流程完成审查。
 ```
 ```
@@ -367,18 +464,18 @@ git commit -m "feat(super-review): switch to unified review template"
 **Step 2: 验证修改**
 
 Run: `grep -A 10 "传递给 subagent 的 prompt 模板" ~/.claude/skills/super-review/SKILL.md`
-Expected: 显示更新后的两阶段审查模板
+Expected: 显示更新后的三阶段审查模板
 
 **Step 3: Commit**
 
 ```bash
 git add ~/.claude/skills/super-review/SKILL.md
-git commit -m "feat(super-review): update subagent prompt for two-phase review"
+git commit -m "feat(super-review): update subagent prompt for three-phase review"
 ```
 
 ---
 
-## Task 6: 更新 SKILL.md - 修改汇总逻辑
+## Task 7: 更新 SKILL.md - 修改汇总逻辑
 
 **Files:**
 - Modify: `~/.claude/skills/super-review/SKILL.md`
@@ -397,6 +494,7 @@ git commit -m "feat(super-review): update subagent prompt for two-phase review"
 1. **读取结果**：读取 `.reviews/<dir>/review_*.md` 所有文件
 2. **提取评分**：
    - 从每个结果中提取 `compliance_score` 及理由
+   - 从每个结果中提取 `ui_compliance_score` 及理由
    - 从每个结果中提取 `quality_score` 及理由
 3. **去重**：识别多个 reviewer 提出的相同/相似问题，合并为一条
 4. **分级**：按 P0/P1/P2 分类所有问题
@@ -406,15 +504,16 @@ git commit -m "feat(super-review): update subagent prompt for two-phase review"
 **评分汇总格式：**
 
 ```markdown
-| Reviewer | Compliance | Quality | Reviewer Score |
-|----------|------------|---------|----------------|
-| opus     | 8/10       | 7/10    | 8.5/10         |
-| sonnet   | 9/10       | 6/10    | 7.0/10         |
-| codex    | N/A        | 5/10    | 6.5/10         |
-| gemini   | 7/10       | 8/10    | 6.0/10         |
+| Reviewer | Compliance | UI Compliance | Quality | Reviewer Score |
+|----------|------------|---------------|---------|----------------|
+| opus     | 8/10       | 7/10          | 7/10    | 8.5/10         |
+| sonnet   | 9/10       | 8/10          | 6/10    | 7.0/10         |
+| codex    | N/A        | N/A           | 5/10    | 6.5/10         |
+| gemini   | 7/10       | N/A           | 8/10    | 6.0/10         |
 
 **平均分**
 - compliance_score: 8.0/10 (3/4 reviewers)
+- ui_compliance_score: 7.5/10 (2/4 reviewers)
 - quality_score: 6.5/10 (4/4 reviewers)
 ```
 
@@ -432,12 +531,12 @@ Expected: 显示更新后的汇总逻辑
 
 ```bash
 git add ~/.claude/skills/super-review/SKILL.md
-git commit -m "feat(super-review): update summary logic for dual scoring"
+git commit -m "feat(super-review): update summary logic for triple scoring"
 ```
 
 ---
 
-## Task 7: 更新 SKILL.md - 修改 meta.json 结构
+## Task 8: 更新 SKILL.md - 修改 meta.json 结构
 
 **Files:**
 - Modify: `~/.claude/skills/super-review/SKILL.md`
@@ -468,6 +567,12 @@ git commit -m "feat(super-review): update summary logic for dual scoring"
     "reference_docs": ["docs/design/auth-design.md"]
   },
 
+  "fixed_paths": {
+    "ui_spec": "docs/design/ui-spec.md",
+    "design_dir": "docs/design/",
+    "plans_dir": "docs/plans/"
+  },
+
   "execution_mode": "confirm",
 
   "reviewers": {
@@ -476,6 +581,8 @@ git commit -m "feat(super-review): update summary logic for dual scoring"
       "duration_seconds": 45.2,
       "compliance_score": 8.0,
       "compliance_score_reason": "设计要点 8/10 已实现",
+      "ui_compliance_score": 7.0,
+      "ui_compliance_score_reason": "色彩系统正确，间距有 2 处违规",
       "quality_score": 7.5,
       "quality_score_reason": "代码结构清晰，但缺少错误处理",
       "reviewer_score": 8.5,
@@ -486,6 +593,8 @@ git commit -m "feat(super-review): update summary logic for dual scoring"
       "duration_seconds": 38.1,
       "compliance_score": null,
       "compliance_score_reason": "跳过一致性审查（未找到参照文档）",
+      "ui_compliance_score": null,
+      "ui_compliance_score_reason": "跳过 UI 审查（无前端变更）",
       "quality_score": 8.0,
       "quality_score_reason": "整体质量良好",
       "reviewer_score": 6.5,
@@ -500,6 +609,7 @@ git commit -m "feat(super-review): update summary logic for dual scoring"
     "timeout_count": 0,
     "skipped_count": 0,
     "avg_compliance_score": 8.0,
+    "avg_ui_compliance_score": 7.5,
     "avg_quality_score": 7.0,
     "p0_issues": 1,
     "p1_issues": 3
@@ -512,15 +622,17 @@ git commit -m "feat(super-review): update summary logic for dual scoring"
 | 字段 | 说明 |
 |------|------|
 | `review_scope` | 新增，记录推断/注入的审查范围 |
+| `fixed_paths` | 新增，记录固定文档路径 |
 | `execution_mode` | 新增，记录执行模式 (confirm/skip-confirm/context-injected) |
 | `compliance_score` | 新增，一致性评分 (可为 null) |
+| `ui_compliance_score` | 新增，UI 一致性评分 (可为 null) |
 | `quality_score` | 替换原 content_score |
 ```
 
 **Step 2: 验证修改**
 
-Run: `grep -A 3 '"review_scope"' ~/.claude/skills/super-review/SKILL.md`
-Expected: 显示新的 review_scope 字段
+Run: `grep -A 3 '"fixed_paths"' ~/.claude/skills/super-review/SKILL.md`
+Expected: 显示新的 fixed_paths 字段
 
 **Step 3: Commit**
 
@@ -531,7 +643,7 @@ git commit -m "feat(super-review): update meta.json structure for v2"
 
 ---
 
-## Task 8: 更新 SKILL.md - 修改输出格式
+## Task 9: 更新 SKILL.md - 修改输出格式
 
 **Files:**
 - Modify: `~/.claude/skills/super-review/SKILL.md`
@@ -550,15 +662,16 @@ git commit -m "feat(super-review): update meta.json structure for v2"
 ```
 ## 审查完成
 
-| Reviewer | 状态 | 耗时 | Compliance | Quality |
-|----------|------|------|------------|---------|
-| claude-opus | ✅ success | 45.2s | 8/10 | 7.5/10 |
-| claude-sonnet | ✅ success | 32.1s | 9/10 | 6/10 |
-| codex | ⏭️ skipped | - | - | - |
-| gemini | ✅ success | 38.1s | N/A | 8/10 |
+| Reviewer | 状态 | 耗时 | Compliance | UI Compliance | Quality |
+|----------|------|------|------------|---------------|---------|
+| claude-opus | ✅ success | 45.2s | 8/10 | 7/10 | 7.5/10 |
+| claude-sonnet | ✅ success | 32.1s | 9/10 | 8/10 | 6/10 |
+| codex | ⏭️ skipped | - | - | - | - |
+| gemini | ✅ success | 38.1s | N/A | N/A | 8/10 |
 
 **平均分**
 - compliance_score: 8.5/10 (2/3 reviewers)
+- ui_compliance_score: 7.5/10 (2/3 reviewers)
 - quality_score: 7.2/10 (3/3 reviewers)
 
 注：codex 跳过原因：CLI not found
@@ -596,12 +709,12 @@ Expected: 显示更新后的输出格式
 
 ```bash
 git add ~/.claude/skills/super-review/SKILL.md
-git commit -m "feat(super-review): update output format for dual scoring"
+git commit -m "feat(super-review): update output format for triple scoring"
 ```
 
 ---
 
-## Task 9: 更新配置文件示例
+## Task 10: 更新配置文件示例
 
 **Files:**
 - Modify: `/Users/yonghuizuo/workspace/multiple_review/.reviews/config.yaml.example`
@@ -623,6 +736,12 @@ default_mode: confirm
 
 # 审查模板 (V2 使用统一模板)
 template: unified-review
+
+# 固定文档路径（项目纪律）
+fixed_paths:
+  ui_spec: docs/design/ui-spec.md
+  design_dir: docs/design/
+  plans_dir: docs/plans/
 
 reviewers:
   claude-opus:
@@ -664,7 +783,7 @@ git commit -m "feat(super-review): update config example for v2"
 
 ---
 
-## Task 10: 验证模板清理结果
+## Task 11: 验证模板清理结果
 
 **说明：** 开发相关模板已删除，本任务验证清理结果。
 
@@ -692,7 +811,7 @@ Expected: 只显示 4 个保留的模板 + unified-review.md（待创建）
 
 ---
 
-## Task 10.1: 创建模板说明文件（可选）
+## Task 12: 创建模板说明文件
 
 **Files:**
 - Create: `~/.claude/skills/super-review/prompts/README.md`
@@ -704,7 +823,7 @@ Expected: 只显示 4 个保留的模板 + unified-review.md（待创建）
 
 ## 统一审查模板（V2）
 
-- `unified-review.md` - 用于代码/Commit 的两阶段审查（一致性 + 探索性）
+- `unified-review.md` - 用于代码/Commit 的三阶段审查（一致性 + UI 一致性 + 探索性）
 
 ## 专用模板（保留）
 
@@ -715,14 +834,14 @@ Expected: 只显示 4 个保留的模板 + unified-review.md（待创建）
 | `prd.md` | PRD 产品需求文档审查 |
 | `beginner-tutorial.md` | 新手教程审查 |
 | `expert-tutorial-review.md` | 专家教程审查 |
-| `ui-compliance.md` | UI 一致性检查 |
+| `ui-compliance.md` | UI 一致性检查（独立使用） |
 
 ## 模板选择逻辑
 
-- 代码/Commit → `unified-review.md`
+- 代码/Commit → `unified-review.md`（三阶段审查）
 - PRD 文档 → `prd.md`
 - 教程文档 → `beginner-tutorial.md` 或 `expert-tutorial-review.md`
-- UI 设计稿 → `ui-compliance.md`
+- UI 设计稿（独立审查）→ `ui-compliance.md`
 ```
 
 **Step 2: Commit**
@@ -734,7 +853,7 @@ git commit -m "docs(super-review): add prompts directory README"
 
 ---
 
-## Task 11: 更新项目 README
+## Task 13: 更新项目 README
 
 **Files:**
 - Modify: `/Users/yonghuizuo/workspace/multiple_review/README.md`
@@ -752,24 +871,36 @@ Run: `cat /Users/yonghuizuo/workspace/multiple_review/README.md`
 
 ### 统一审查模板
 
-不再按内容类型选择不同模板，使用统一的两阶段审查流程：
+不再按内容类型选择不同模板，使用统一的三阶段审查流程：
 
 1. **一致性审查 (Phase 1)**: 检查代码是否符合设计文档
-2. **探索性审查 (Phase 2)**: 自由发现问题（安全、性能、可维护性等）
+2. **UI 一致性审查 (Phase 2)**: 检查前端代码是否符合 UI 规范
+3. **探索性审查 (Phase 3)**: 自由发现问题（安全、性能、可维护性等）
+
+### 固定文档路径规范
+
+项目必须遵守以下文档路径约定：
+
+| 文档类型 | 固定路径 |
+|----------|----------|
+| UI 设计规范 | `docs/design/ui-spec.md` |
+| 设计文档 | `docs/design/` |
+| 开发计划 | `docs/plans/` |
 
 ### 智能范围推断
 
 主 Agent 自动从以下来源推断审查范围：
 - Commit message
 - `docs/plans/` 开发计划文档
-- `docs/` 设计文档
+- `docs/design/` 设计文档
 - 代码变更目录结构
 
-### 双评分体系
+### 三评分体系
 
 | 评分 | 含义 |
 |------|------|
 | `compliance_score` | 对设计文档的还原度 |
+| `ui_compliance_score` | 对 UI 设计规范的还原度 |
 | `quality_score` | 代码/内容质量 |
 
 ### 执行模式
@@ -795,7 +926,7 @@ git commit -m "docs: update README for super-review v2"
 
 ---
 
-## Task 12: 集成测试 - 手动验证
+## Task 14: 集成测试 - 手动验证
 
 **Step 1: 测试默认模式（需确认）**
 
@@ -820,27 +951,29 @@ git commit -m "docs: update README for super-review v2"
 **Step 4: 验证输出**
 
 检查：
-- `summary.md` 包含双评分表格
-- `meta.json` 包含新的 `review_scope` 和 `execution_mode` 字段
-- 每个 reviewer 结果包含 `compliance_score` 和 `quality_score`
+- `summary.md` 包含三评分表格
+- `meta.json` 包含新的 `review_scope`, `fixed_paths` 和 `execution_mode` 字段
+- 每个 reviewer 结果包含 `compliance_score`, `ui_compliance_score` 和 `quality_score`
 
 ---
 
 ## 任务总结
 
-| Task | 描述 | 预计时间 |
-|------|------|----------|
-| 1 | 创建统一审查模板 | 2-3 min |
-| 2 | 添加范围推断逻辑 | 3-5 min |
-| 3 | 添加确认机制 | 2-3 min |
-| 4 | 修改模板选择逻辑 | 2-3 min |
-| 5 | 更新 subagent prompt | 3-5 min |
-| 6 | 更新汇总逻辑 | 3-5 min |
-| 7 | 更新 meta.json 结构 | 2-3 min |
-| 8 | 更新输出格式 | 2-3 min |
-| 9 | 更新配置文件示例 | 2-3 min |
-| 10 | 标记旧模板废弃 | 1-2 min |
-| 11 | 更新 README | 2-3 min |
-| 12 | 集成测试 | 5-10 min |
+| Task | 描述 |
+|------|------|
+| 1 | 创建统一审查模板 |
+| 2 | 添加固定文档路径检查 |
+| 3 | 添加范围推断逻辑 |
+| 4 | 添加确认机制 |
+| 5 | 修改模板选择逻辑 |
+| 6 | 更新 subagent prompt（三阶段） |
+| 7 | 更新汇总逻辑（三评分） |
+| 8 | 更新 meta.json 结构 |
+| 9 | 更新输出格式 |
+| 10 | 更新配置文件示例 |
+| 11 | 验证模板清理结果 |
+| 12 | 创建模板说明文件 |
+| 13 | 更新 README |
+| 14 | 集成测试 |
 
-**总计：12 个任务**
+**总计：14 个任务**
