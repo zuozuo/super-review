@@ -203,7 +203,7 @@ super-review HEAD --context:'{"objective":"实现登录API","includes":["登录�
 **配置文件格式：**
 ```yaml
 output_dir: .reviews
-default_timeout: 180
+default_timeout: 300
 
 reviewers:
   # Claude 系列：通过 Task tool 启动，无需 command 配置
@@ -213,21 +213,21 @@ reviewers:
 
   claude-sonnet:
     enabled: true
-    timeout: 180
+    timeout: 300
 
   claude-haiku:
     enabled: true
-    timeout: 120
+    timeout: 300
 
   # 外部 CLI：通过 Bash tool 调用，需要 command 配置
   codex:
     enabled: true
-    timeout: 180
+    timeout: 300
     # command 可选，有默认值
 
   gemini:
     enabled: true
-    timeout: 180
+    timeout: 300
     # command 可选，有默认值
 
   # 外部 CLI（ccs + claude -p）：通过上下文切换使用其他 LLM
@@ -251,10 +251,10 @@ prompts:
 | Reviewer | 默认启用 | 超时 | 启动方式 |
 |----------|---------|------|----------|
 | claude-opus | ✅ | 300s | Task tool (subagent) |
-| claude-sonnet | ✅ | 180s | Task tool (subagent) |
-| claude-haiku | ✅ | 120s | Task tool (subagent) |
-| codex | ✅ | 180s | Bash tool (CLI) |
-| gemini | ✅ | 180s | Bash tool (CLI) |
+| claude-sonnet | ✅ | 300s | Task tool (subagent) |
+| claude-haiku | ✅ | 300s | Task tool (subagent) |
+| codex | ✅ | 300s | Bash tool (CLI) |
+| gemini | ✅ | 300s | Bash tool (CLI) |
 | gemini-cc | ✅ | 300s | Bash tool (ccs gemini + claude -p) |
 | glm-cc | ✅ | 300s | Bash tool (ccs glm + claude -p) |
 

@@ -9,7 +9,7 @@
 output_dir: .reviews
 
 # 默认超时时间（秒）
-default_timeout: 180
+default_timeout: 300
 
 # =============================================================================
 # V2 新增配置
@@ -58,25 +58,25 @@ reviewers:
   claude-sonnet:
     enabled: true
     command: "claude --model sonnet --print '{{prompt}}' '{{content}}'"
-    timeout: 180
+    timeout: 300
 
   # Claude Code Haiku（快速审查，默认禁用）
   claude-haiku:
     enabled: false
     command: "claude --model haiku --print '{{prompt}}' '{{content}}'"
-    timeout: 120
+    timeout: 300
 
   # OpenAI Codex
   codex:
     enabled: true
     command: "codex --quiet '{{prompt}}' '{{content}}'"
-    timeout: 180
+    timeout: 300
 
   # Google Gemini CLI
   gemini:
     enabled: true
     command: "gemini '{{prompt}}' '{{content}}'"
-    timeout: 180
+    timeout: 300
 
   # Gemini-CC（通过 ccs gemini 切换上下文 + claude -p 执行）
   gemini-cc:
