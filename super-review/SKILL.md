@@ -445,7 +445,6 @@ $(git diff HEAD~2..HEAD)" > .reviews/xxx/review_gemini.md 2>&1
 # 使用 ccs 切换到 gemini 上下文，然后通过 claude -p 执行审查
 # ccs gemini 会设置 ANTHROPIC_API_KEY 等环境变量指向 gemini 兼容的 API
 $(ccs gemini) && claude -p \
-  --model sonnet \
   --dangerously-skip-permissions \
   "你是代码审查专家。请审查以下代码变更，按 P0/P1/P2 分级列出问题，给出 quality_score (0-10)。
 
@@ -458,7 +457,6 @@ $(git diff HEAD~2..HEAD)" > .reviews/xxx/review_gemini-cc.md 2>&1
 # 使用 ccs 切换到 glm 上下文，然后通过 claude -p 执行审查
 # ccs glm 会设置 ANTHROPIC_API_KEY 等环境变量指向 glm 兼容的 API
 $(ccs glm) && claude -p \
-  --model sonnet \
   --dangerously-skip-permissions \
   "你是代码审查专家。请审查以下代码变更，按 P0/P1/P2 分级列出问题，给出 quality_score (0-10)。
 
@@ -502,10 +500,10 @@ command: codex --quiet "[prompt]" > .reviews/xxx/review_codex.md 2>&1
 command: gemini "[prompt]" > .reviews/xxx/review_gemini.md 2>&1
 
 ## Bash tool 调用 3: Gemini-CC
-command: $(ccs gemini) && claude -p --model sonnet --dangerously-skip-permissions "[prompt]" > .reviews/xxx/review_gemini-cc.md 2>&1
+command: $(ccs gemini) && claude -p --dangerously-skip-permissions "[prompt]" > .reviews/xxx/review_gemini-cc.md 2>&1
 
 ## Bash tool 调用 4: GLM-CC
-command: $(ccs glm) && claude -p --model sonnet --dangerously-skip-permissions "[prompt]" > .reviews/xxx/review_glm-cc.md 2>&1
+command: $(ccs glm) && claude -p --dangerously-skip-permissions "[prompt]" > .reviews/xxx/review_glm-cc.md 2>&1
 ```
 
 **错误示范（不要这样做）：**
