@@ -244,6 +244,8 @@ prompts:
 | claude-haiku | ✅ | 120s | Task tool (subagent) |
 | codex | ✅ | 180s | Bash tool (CLI) |
 | gemini | ✅ | 180s | Bash tool (CLI) |
+| gemini-cc | ✅ | 300s | Bash tool (ccs gemini + claude -p) |
+| glm-cc | ✅ | 300s | Bash tool (ccs glm + claude -p) |
 
 **注意**：Claude 系列使用 Claude Code 原生 subagent，不需要 CLI 命令配置。
 
@@ -260,6 +262,12 @@ which codex >/dev/null 2>&1 && echo "codex: OK" || echo "codex: NOT FOUND"
 
 # 检查 gemini CLI
 which gemini >/dev/null 2>&1 && echo "gemini: OK" || echo "gemini: NOT FOUND"
+
+# 检查 ccs (context switch) 命令
+which ccs >/dev/null 2>&1 && echo "ccs: OK" || echo "ccs: NOT FOUND"
+
+# 检查 claude CLI
+which claude >/dev/null 2>&1 && echo "claude: OK" || echo "claude: NOT FOUND"
 ```
 
 **处理逻辑：**
@@ -269,6 +277,8 @@ which gemini >/dev/null 2>&1 && echo "gemini: OK" || echo "gemini: NOT FOUND"
 | Claude 系列 | 无需检查（始终可用） | - |
 | codex | `which codex` | 跳过，标记 `skipped (CLI not found)` |
 | gemini | `which gemini` | 跳过，标记 `skipped (CLI not found)` |
+| gemini-cc | `which ccs && which claude` | 跳过，标记 `skipped (CLI not found)` |
+| glm-cc | `which ccs && which claude` | 跳过，标记 `skipped (CLI not found)` |
 
 - enabled: false → 跳过该 reviewer
 - 至少需要一个可用的 reviewer，否则报错退出（Claude 系列始终可用，所以这种情况不会发生）
@@ -430,6 +440,32 @@ gemini "你是代码审查专家。请审查以下代码变更，按 P0/P1/P2 �
 $(git diff HEAD~2..HEAD)" > .reviews/xxx/review_gemini.md 2>&1
 ```
 
+**Gemini-CC CLI 调用（ccs gemini + claude -p）：**
+```bash
+# 使用 ccs 切换到 gemini 上下文，然后通过 claude -p 执行审查
+# ccs gemini 会设置 ANTHROPIC_API_KEY 等环境变量指向 gemini 兼容的 API
+$(ccs gemini) && claude -p \
+  --model sonnet \
+  --dangerously-skip-permissions \
+  "你是代码审查专家。请审查以下代码变更，按 P0/P1/P2 分级列出问题，给出 quality_score (0-10)。
+
+变更内容：
+$(git diff HEAD~2..HEAD)" > .reviews/xxx/review_gemini-cc.md 2>&1
+```
+
+**GLM-CC CLI 调用（ccs glm + claude -p）：**
+```bash
+# 使用 ccs 切换到 glm 上下文，然后通过 claude -p 执行审查
+# ccs glm 会设置 ANTHROPIC_API_KEY 等环境变量指向 glm 兼容的 API
+$(ccs glm) && claude -p \
+  --model sonnet \
+  --dangerously-skip-permissions \
+  "你是代码审查专家。请审查以下代码变更，按 P0/P1/P2 分级列出问题，给出 quality_score (0-10)。
+
+变更内容：
+$(git diff HEAD~2..HEAD)" > .reviews/xxx/review_glm-cc.md 2>&1
+```
+
 **CLI 调用注意事项：**
 - 使用 `> file 2>&1` 捕获所有输出
 - 对于长时间运行的命令，考虑使用 `timeout` 包裹
@@ -464,6 +500,12 @@ command: codex --quiet "[prompt]" > .reviews/xxx/review_codex.md 2>&1
 
 ## Bash tool 调用 2: Gemini
 command: gemini "[prompt]" > .reviews/xxx/review_gemini.md 2>&1
+
+## Bash tool 调用 3: Gemini-CC
+command: $(ccs gemini) && claude -p --model sonnet --dangerously-skip-permissions "[prompt]" > .reviews/xxx/review_gemini-cc.md 2>&1
+
+## Bash tool 调用 4: GLM-CC
+command: $(ccs glm) && claude -p --model sonnet --dangerously-skip-permissions "[prompt]" > .reviews/xxx/review_glm-cc.md 2>&1
 ```
 
 **错误示范（不要这样做）：**
@@ -475,7 +517,7 @@ command: gemini "[prompt]" > .reviews/xxx/review_gemini.md 2>&1
 
 **正确示范：**
 ```
-✅ 在单个消息中同时发起 5 个 tool 调用（3 个 Task + 2 个 Bash）
+✅ 在单个消息中同时发起 7 个 tool 调用（3 个 Task + 4 个 Bash）
 ✅ 所有 reviewer 并行执行
 ✅ 等待所有完成后汇总
 ```

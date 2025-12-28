@@ -78,6 +78,18 @@ reviewers:
     command: "gemini '{{prompt}}' '{{content}}'"
     timeout: 180
 
+  # Gemini-CC（通过 ccs gemini 切换上下文 + claude -p 执行）
+  gemini-cc:
+    enabled: true
+    command: "$(ccs gemini) && claude -p --model sonnet --dangerously-skip-permissions '{{prompt}}'"
+    timeout: 300
+
+  # GLM-CC（通过 ccs glm 切换上下文 + claude -p 执行）
+  glm-cc:
+    enabled: true
+    command: "$(ccs glm) && claude -p --model sonnet --dangerously-skip-permissions '{{prompt}}'"
+    timeout: 300
+
 # =============================================================================
 # 自定义 Prompt 模板（可选）
 # =============================================================================
