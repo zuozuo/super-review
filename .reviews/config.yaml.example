@@ -66,11 +66,11 @@ reviewers:
     command: "claude --model haiku --print '{{prompt}}' '{{content}}'"
     timeout: 300
 
-  # OpenAI Codex（使用 codex review 子命令）
+  # OpenAI Codex（使用 codex exec 非交互模式）
   codex:
     enabled: true
-    # codex review 专门用于代码审查，支持 --commit, --uncommitted, --base 等参数
-    command: "codex review --commit {{commit_range}} '{{prompt}}'"
+    # codex exec 直接执行 prompt，简单直接
+    command: "codex exec '{{prompt}}'"
     timeout: 300
 
   # Google Gemini CLI
