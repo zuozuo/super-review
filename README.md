@@ -36,6 +36,48 @@ docs/plans/               # 开发计划目录
 - **--skip-confirm**：跳过确认直接执行
 - **--context "..."**：注入额外上下文信息
 
+## Expert Review
+
+多角色扮演审查工具，让 AI 扮演不同领域专家从多个视角审查同一内容。
+
+### 特性
+
+- 自动识别内容所属领域
+- 选择 5 位顶级专家（多样性优先）
+- 支持预设专家库 + AI 智能补充
+- 并行审查，高效执行
+- 汇总共识点与分歧点
+
+### 使用
+
+触发词：
+- `expert-review`
+- `专家审查`
+- `多角色审查`
+
+示例：
+```bash
+# 审查指定文件
+expert-review prompts/my-prompt.md
+
+# 跳过确认直接执行
+专家审查 docs/design.md --skip-confirm
+
+# 智能推断审查内容
+多角色审查
+```
+
+### 配置
+
+详见 `.reviews/experts.yaml.example`
+
+### 输出
+
+结果保存在 `.reviews/<content>_<timestamp>/` 目录：
+- `review_*.md` - 各专家的独立报告
+- `summary.md` - 汇总报告（共识、分歧、综合建议）
+- `meta.json` - 元数据
+
 ## 安装
 
 1. 将 skill 复制到 Claude Code skills 目录：
