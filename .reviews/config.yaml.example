@@ -66,28 +66,33 @@ reviewers:
     command: "claude --model haiku --print '{{prompt}}' '{{content}}'"
     timeout: 300
 
-  # OpenAI Codex
+  # OpenAI Codex（使用 codex review 子命令）
   codex:
     enabled: true
-    command: "codex --quiet '{{prompt}}' '{{content}}'"
+    # codex review 专门用于代码审查，支持 --commit, --uncommitted, --base 等参数
+    command: "codex review --commit {{commit_range}} '{{prompt}}'"
     timeout: 300
 
   # Google Gemini CLI
+  # ⚠️ 注意：需要代理才能访问（境外服务）
   gemini:
     enabled: true
-    command: "gemini '{{prompt}}' '{{content}}'"
+    # 必须设置 http_proxy 和 https_proxy 环境变量
+    command: "export http_proxy=http://127.0.0.1:10080 https_proxy=http://127.0.0.1:10080; gemini '{{prompt}}'"
     timeout: 300
 
   # Gemini-CC（通过 ccs gemini 切换上下文 + claude -p 执行）
   gemini-cc:
     enabled: true
-    command: "$(ccs gemini) && claude -p --dangerously-skip-permissions '{{prompt}}'"
+    # ⚠️ 必须使用 eval "$(ccswitch gemini)" 来正确设置环境变量
+    command: "eval \"$(ccswitch gemini)\" && claude -p --dangerously-skip-permissions '{{prompt}}'"
     timeout: 300
 
   # GLM-CC（通过 ccs glm 切换上下文 + claude -p 执行）
   glm-cc:
     enabled: true
-    command: "$(ccs glm) && claude -p --dangerously-skip-permissions '{{prompt}}'"
+    # ⚠️ 必须使用 eval "$(ccswitch glm)" 来正确设置环境变量
+    command: "eval \"$(ccswitch glm)\" && claude -p --dangerously-skip-permissions '{{prompt}}'"
     timeout: 300
 
 # =============================================================================
