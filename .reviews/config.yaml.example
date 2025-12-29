@@ -81,10 +81,11 @@ reviewers:
     command: "export http_proxy=http://127.0.0.1:10080 https_proxy=http://127.0.0.1:10080; gemini '{{prompt}}'"
     timeout: 300
 
-  # Gemini-CC（通过 ccs gemini 切换上下文 + claude -p 执行）
+  # Gemini-CC（通过 ccswitch gemini 切换上下文 + claude -p 执行）
+  # ⚠️ 默认禁用：Gemini 模型不完全兼容 Claude Code 的 tool calling 格式
+  # 如果你的 gemini 上下文指向兼容 Claude 格式的 API，可以启用
   gemini-cc:
-    enabled: true
-    # ⚠️ 必须使用 eval "$(ccswitch gemini)" 来正确设置环境变量
+    enabled: false
     command: "eval \"$(ccswitch gemini)\" && claude -p --dangerously-skip-permissions '{{prompt}}'"
     timeout: 300
 
